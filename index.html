@@ -59,6 +59,15 @@
         padding: 16px 16px 12px;
         background: var(--bg);
         z-index: 10;
+        border-bottom: 1px solid transparent;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+
+      .top-fixed.scrolled {
+        border-bottom-color: var(--border);
+        box-shadow: 0 4px 12px -4px rgba(24, 24, 27, 0.08);
       }
 
       header {
@@ -205,6 +214,37 @@
         flex-direction: column;
         gap: 12px;
       }
+
+      /* Search input with clear button */
+      .search-wrapper {
+        position: relative;
+        width: 100%;
+      }
+      .search-wrapper input[type='text'] {
+        padding-right: 40px;
+      }
+      .clear-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        border-radius: 8px;
+        display: none;
+      }
+      .clear-btn.visible {
+        display: inline-flex;
+      }
+      .clear-btn:hover {
+        background: var(--bg);
+        color: var(--text);
+      }
+
       input[type='text'],
       select {
         width: 100%;
@@ -294,7 +334,7 @@
         flex: 1;
         overflow-y: auto;
         overscroll-behavior-y: contain;
-        padding: 4px 16px 96px;
+        padding: 6px 16px 96px;
         -webkit-overflow-scrolling: touch;
       }
 
@@ -366,10 +406,6 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.03em;
-      }
-      .badge.active {
-        background: #fff0e6;
-        color: var(--accent);
       }
       .badge.closed {
         background: #e4e4e7;
@@ -471,7 +507,7 @@
     </style>
   </head>
   <body>
-    <div class="top-fixed">
+    <div class="top-fixed" id="topFixed">
       <header>
         <div class="header-left">
           <h1>Карты</h1>
@@ -526,7 +562,21 @@
       </header>
 
       <div class="controls">
-        <input type="text" id="searchInput" placeholder="Поиск" />
+        <div class="search-wrapper">
+          <input type="text" id="searchInput" placeholder="Поиск" />
+          <button
+            type="button"
+            id="clearSearchBtn"
+            class="clear-btn"
+            title="Очистить поиск"
+            aria-label="Очистить поиск"
+          >
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
         <label class="toggle-row">
           <span>Показывать закрытые карты</span>
           <span class="switch">
@@ -537,7 +587,7 @@
       </div>
     </div>
 
-    <main class="scroll-area">
+    <main class="scroll-area" id="scrollArea">
       <div id="cardList" class="card-list"></div>
     </main>
 
@@ -620,9 +670,12 @@
       const STORAGE_KEY = 'pwa_cards_v1';
       let cards = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
 
+      const topFixed = document.getElementById('topFixed');
+      const scrollArea = document.getElementById('scrollArea');
       const cardListEl = document.getElementById('cardList');
       const cardStatsEl = document.getElementById('cardStats');
       const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
       const showClosedToggle = document.getElementById('showClosedToggle');
       const modal = document.getElementById('cardModal');
       const form = document.getElementById('cardForm');
@@ -634,6 +687,28 @@
         edit: `<svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
         trash: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
       };
+
+      scrollArea.addEventListener(
+        'scroll',
+        () => {
+          topFixed.classList.toggle('scrolled', scrollArea.scrollTop > 2);
+        },
+        { passive: true },
+      );
+
+      const syncClearBtn = () => {
+        clearSearchBtn.classList.toggle(
+          'visible',
+          searchInput.value.length > 0,
+        );
+      };
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        syncClearBtn();
+        render();
+        searchInput.focus();
+      });
 
       menuBtn.addEventListener('click', e => {
         e.stopPropagation();
@@ -715,9 +790,7 @@
             <div class="card-info">
               <div class="card-top">
                 <span class="digits">*${escapeHtml(c.digits)}</span>
-                <span class="badge ${c.status}">
-                  ${c.status === 'active' ? 'Действующая' : 'Закрытая'}
-                </span>
+                ${c.status === 'closed' ? `<span class="badge closed">Закрытая</span>` : ''}
                 ${c.isVirtual ? `<span class="badge virtual">Виртуальная</span>` : ''}
               </div>
               <div class="bank-name">${escapeHtml(c.bank)}</div>
@@ -806,7 +879,10 @@
         saveCards();
       };
 
-      searchInput.addEventListener('input', render);
+      searchInput.addEventListener('input', () => {
+        syncClearBtn();
+        render();
+      });
       showClosedToggle.addEventListener('change', render);
 
       document.getElementById('exportBtn').addEventListener('click', () => {
