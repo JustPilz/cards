@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FF6700">
+    <title>Мои карты</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23FF6700'/><rect x='15' y='30' width='70' height='45' rx='8' fill='none' stroke='white' stroke-width='6'/><line x1='15' y1='45' x2='85' y2='45' stroke='white' stroke-width='6'/></svg>">
+    <style>
+        :root {
+            --bg: #F4F4F5;
+            --surface: #FFFFFF;
+            --surface-alt: #E4E4E7;
+            --border: #E4E4E7;
+            --text: #18181B;
+            --text-muted: #71717A;
+            --accent: #FF6700;
+            --accent-hover: #E65C00;
+            --dark: #18181B;
+            --dark-hover: #27272A;
+            --danger: #DC2626;
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            padding: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: 90px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 8px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h1::before {
+            content: "";
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 3px;
+        }
+
+        .stats {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-pill {
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 8px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-pill.active {
+            background: #FFF0E6;
+            color: var(--accent);
+        }
+
+        .stat-pill.closed {
+            background: #E4E4E7;
+            color: #52525B;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        button:hover {
+            background: var(--surface-alt);
+        }
+
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #FFFFFF;
+        }
+
+        button.primary:hover {
+            background: var(--accent-hover);
+        }
+
+        button.danger {
+            color: var(--danger);
+        }
+
+        button.danger:hover {
+            background: #FEE2E2;
+            border-color: #FECACA;
+        }
+
+        .icon {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+            flex-shrink: 0;
+        }
+
+        .icon-sm {
+            width: 16px;
+            height: 16px;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"],
+        select {
+            width: 100%;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            color: var(--text);
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        input[type="text"]:focus,
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            padding: 0 2px;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #D4D4D8;
+            transition: .2s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #FFFFFF;
+            transition: .2s;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        input:checked+.slider {
+            background-color: var(--dark);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            padding: 10px 12px;
+            background: var(--bg);
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            user-select: none;
+        }
+
+        .checkbox-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+        }
+
+        .card.closed {
+            border-left-color: #A1A1AA;
+            opacity: 0.68;
+            background: #FAFAFA;
+        }
+
+        .card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            overflow: hidden;
+        }
+
+        .card-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .digits {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--dark);
+            letter-spacing: 0.5px;
+            margin-right: 2px;
+        }
+
+        .bank-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .note {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .closed-date {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .badge {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .badge.active {
+            background: #FFF0E6;
+            color: var(--accent);
+        }
+
+        .badge.closed {
+            background: #E4E4E7;
+            color: #52525B;
+        }
+
+        .badge.virtual {
+            background: var(--dark);
+            color: #FFFFFF;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .card-actions button {
+            padding: 9px;
+            background: var(--bg);
+            border: none;
+            color: var(--dark);
+            border-radius: 10px;
+        }
+
+        .card-actions button:hover {
+            background: var(--surface-alt);
+        }
+
+        .card-actions button.danger {
+            color: var(--text-muted);
+        }
+
+        .card-actions button.danger:hover {
+            color: var(--danger);
+            background: #FEE2E2;
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 48px 16px;
+            font-size: 0.95rem;
+        }
+
+        /* Modal */
+        dialog {
+            margin: auto;
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 22px;
+            width: calc(100% - 32px);
+            max-width: 420px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+        }
+
+        dialog::backdrop {
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: var(--dark);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .fab {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            justify-content: center;
+            background: var(--dark);
+            border-color: var(--dark);
+            color: #FFFFFF;
+            box-shadow: 0 8px 20px rgba(24, 24, 27, 0.25);
+        }
+
+        .fab:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-left">
+            <h1>Карты</h1>
+            <div class="stats" id="cardStats"></div>
+        </div>
+        <div class="toolbar">
+            <button id="exportBtn" title="Экспорт в JSON">
+                <svg class="icon icon-sm" viewBox="0 0 24 24">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Экспорт
+            </button>
+            <button id="importBtn" title="Импорт из JSON">
+                <svg class="icon icon-sm" viewBox="0 0 24 24">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Импорт
+            </button>
+            <input type="file" id="importFile" accept=".json" hidden>
+        </div>
+    </header>
+
+    <div class="controls">
+        <input type="text" id="searchInput" placeholder="Поиск по цифрам, банку, типу или заметке...">
+        <label class="toggle-row">
+            <span>Показывать закрытые карты</span>
+            <span class="switch">
+                <input type="checkbox" id="showClosedToggle">
+                <span class="slider"></span>
+            </span>
+        </label>
+    </div>
+
+    <div id="cardList" class="card-list"></div>
+
+    <button id="addBtn" class="fab" title="Добавить карту" aria-label="Добавить карту">
+        <svg class="icon" style="width:26px;height:26px;stroke-width:2.5" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+    </button>
+
+    <dialog id="cardModal">
+        <form id="cardForm">
+            <div class="modal-title" id="modalTitle">Новая карта</div>
+            <input type="hidden" id="cardId">
+
+            <div class="form-group">
+                <label for="digitsInput">Последние 4 цифры *</label>
+                <input type="text" id="digitsInput" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="1234"
+                    required>
+            </div>
+
+            <div class="form-group">
+                <label for="bankInput">Банк-эмитент *</label>
+                <input type="text" id="bankInput" placeholder="Т-Банк, Сбер, Альфа..." required>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-row">
+                    <input type="checkbox" id="virtualInput">
+                    <span>Виртуальная карта</span>
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label for="noteInput">Примечание (необязательно)</label>
+                <input type="text" id="noteInput" placeholder="Зарплатная, кэшбэк на АЗС, МИР...">
+            </div>
+
+            <div class="form-group">
+                <label for="statusInput">Статус</label>
+                <select id="statusInput">
+                    <option value="active">Действующая</option>
+                    <option value="closed">Закрытая</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="cancelBtn">Отмена</button>
+                <button type="submit" class="primary">Сохранить</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script>
+        const STORAGE_KEY = 'pwa_cards_v1';
+        let cards = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+        const cardListEl = document.getElementById('cardList');
+        const cardStatsEl = document.getElementById('cardStats');
+        const searchInput = document.getElementById('searchInput');
+        const showClosedToggle = document.getElementById('showClosedToggle');
+        const modal = document.getElementById('cardModal');
+        const form = document.getElementById('cardForm');
+
+        const ICONS = {
+            edit: `<svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
+            trash: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`
+        };
+
+        const formatDateTime = (isoString) => {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            if (Number.isNaN(date.getTime())) return '';
+            return date.toLocaleString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        };
+
+        const saveCards = () => {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+            render();
+        };
+
+        const escapeHtml = (str) => {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        };
+
+        const renderStats = () => {
+            const activeCount = cards.filter(c => c.status === 'active').length;
+            const closedCount = cards.filter(c => c.status === 'closed').length;
+
+            cardStatsEl.innerHTML = `
+        <span class="stat-pill active" title="Действующих карт">${activeCount}</span>
+        ${closedCount > 0 ? `<span class="stat-pill closed" title="Закрытых карт">${closedCount}</span>` : ''}
+      `;
+        };
+
+        const render = () => {
+            renderStats();
+
+            const query = searchInput.value.trim().toLowerCase().replace(/^\*/, '');
+            const showClosed = showClosedToggle.checked;
+
+            const filtered = cards.filter(c => {
+                if (!showClosed && c.status === 'closed') return false;
+                if (!query) return true;
+                const typeLabel = c.isVirtual ? 'виртуальная' : 'физическая';
+                return (
+                    c.digits.includes(query) ||
+                    c.bank.toLowerCase().includes(query) ||
+                    typeLabel.includes(query) ||
+                    (c.note && c.note.toLowerCase().includes(query))
+                );
+            });
+
+            if (filtered.length === 0) {
+                cardListEl.innerHTML = `<div class="empty">Карт не найдено</div>`;
+                return;
+            }
+
+            cardListEl.innerHTML = filtered.map(c => {
+                const closedDateFormatted = c.status === 'closed' && c.closedAt
+                    ? formatDateTime(c.closedAt)
+                    : '';
+
+                return `
+          <div class="card ${c.status === 'closed' ? 'closed' : ''}">
+            <div class="card-info">
+              <div class="card-top">
+                <span class="digits">*${escapeHtml(c.digits)}</span>
+                <span class="badge ${c.status}">
+                  ${c.status === 'active' ? 'Действующая' : 'Закрытая'}
+                </span>
+                ${c.isVirtual ? `<span class="badge virtual">Виртуальная</span>` : ''}
+              </div>
+              <div class="bank-name">${escapeHtml(c.bank)}</div>
+              ${c.note ? `<div class="note">${escapeHtml(c.note)}</div>` : ''}
+              ${closedDateFormatted ? `<div class="closed-date">Закрыта ${escapeHtml(closedDateFormatted)}</div>` : ''}
+            </div>
+            <div class="card-actions">
+              <button onclick="editCard('${c.id}')" title="Редактировать" aria-label="Редактировать">${ICONS.edit}</button>
+              <button class="danger" onclick="deleteCard('${c.id}')" title="Удалить" aria-label="Удалить">${ICONS.trash}</button>
+            </div>
+          </div>
+        `;
+            }).join('');
+        };
+
+        document.getElementById('addBtn').addEventListener('click', () => {
+            form.reset();
+            document.getElementById('cardId').value = '';
+            document.getElementById('modalTitle').textContent = 'Новая карта';
+            modal.showModal();
+        });
+
+        document.getElementById('cancelBtn').addEventListener('click', () => modal.close());
+
+        document.getElementById('digitsInput').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+        });
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('cardId').value;
+            const status = document.getElementById('statusInput').value;
+            const existingCard = id ? cards.find(c => c.id === id) : null;
+
+            let closedAt = null;
+            if (status === 'closed') {
+                closedAt = existingCard?.status === 'closed' && existingCard.closedAt
+                    ? existingCard.closedAt
+                    : new Date().toISOString();
+            }
+
+            const cardData = {
+                id: id || crypto.randomUUID(),
+                digits: document.getElementById('digitsInput').value.trim(),
+                bank: document.getElementById('bankInput').value.trim(),
+                isVirtual: document.getElementById('virtualInput').checked,
+                note: document.getElementById('noteInput').value.trim(),
+                status,
+                closedAt
+            };
+
+            if (id) {
+                const idx = cards.findIndex(c => c.id === id);
+                if (idx !== -1) cards[idx] = cardData;
+            } else {
+                cards.unshift(cardData);
+            }
+
+            saveCards();
+            modal.close();
+        });
+
+        window.editCard = (id) => {
+            const card = cards.find(c => c.id === id);
+            if (!card) return;
+            document.getElementById('cardId').value = card.id;
+            document.getElementById('digitsInput').value = card.digits;
+            document.getElementById('bankInput').value = card.bank;
+            document.getElementById('virtualInput').checked = Boolean(card.isVirtual);
+            document.getElementById('noteInput').value = card.note || '';
+            document.getElementById('statusInput').value = card.status;
+            document.getElementById('modalTitle').textContent = 'Редактировать карту';
+            modal.showModal();
+        };
+
+        window.deleteCard = (id) => {
+            if (!confirm('Удалить эту карту?')) return;
+            cards = cards.filter(c => c.id !== id);
+            saveCards();
+        };
+
+        searchInput.addEventListener('input', render);
+        showClosedToggle.addEventListener('change', render);
+
+        document.getElementById('exportBtn').addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cards-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        const importFile = document.getElementById('importFile');
+        document.getElementById('importBtn').addEventListener('click', () => importFile.click());
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const imported = JSON.parse(event.target.result);
+                    if (!Array.isArray(imported)) throw new Error('Неверный формат');
+                    if (confirm(`Найдено карт: ${imported.length}. Заменить текущий список (ОК) или добавить к текущему (Отмена)?`)) {
+                        cards = imported;
+                    } else {
+                        const existingIds = new Set(cards.map(c => c.id));
+                        imported.forEach(c => {
+                            if (!c.id || existingIds.has(c.id)) c.id = crypto.randomUUID();
+                            cards.push(c);
+                        });
+                    }
+                    saveCards();
+                    alert('Импорт завершён!');
+                } catch (err) {
+                    alert('Ошибка чтения файла: ' + err.message);
+                }
+                importFile.value = '';
+            };
+            reader.readAsText(file);
+        });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(console.error);
+        }
+
+        render();
+    </script>
+</body>
+
+</html>
