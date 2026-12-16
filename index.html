@@ -37,20 +37,35 @@
         font-family:
           -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
+
+      html,
       body {
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
         background: var(--bg);
         color: var(--text);
-        padding: 16px;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
         max-width: 600px;
         margin: 0 auto;
-        padding-bottom: 90px;
+      }
+
+      .top-fixed {
+        flex-shrink: 0;
+        padding: 16px 16px 12px;
+        background: var(--bg);
+        z-index: 10;
       }
 
       header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
         gap: 8px;
       }
       .header-left {
@@ -189,7 +204,6 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
-        margin-bottom: 20px;
       }
       input[type='text'],
       select {
@@ -274,6 +288,14 @@
         accent-color: var(--accent);
         cursor: pointer;
         flex-shrink: 0;
+      }
+
+      .scroll-area {
+        flex: 1;
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        padding: 4px 16px 96px;
+        -webkit-overflow-scrolling: touch;
       }
 
       .card-list {
@@ -431,7 +453,7 @@
       .fab {
         position: fixed;
         bottom: 24px;
-        right: 24px;
+        right: max(24px, calc((100vw - 600px) / 2 + 24px));
         width: 58px;
         height: 58px;
         border-radius: 18px;
@@ -440,6 +462,7 @@
         border-color: var(--dark);
         color: #ffffff;
         box-shadow: 0 8px 20px rgba(24, 24, 27, 0.25);
+        z-index: 20;
       }
       .fab:hover {
         background: var(--accent);
@@ -448,53 +471,75 @@
     </style>
   </head>
   <body>
-    <header>
-      <div class="header-left">
-        <h1>Карты</h1>
-        <div class="stats" id="cardStats"></div>
-      </div>
-      <div class="menu-wrapper" id="menuWrapper">
-        <button id="menuBtn" class="menu-btn" title="Меню" aria-label="Меню">
-          <svg class="icon" viewBox="0 0 24 24">
-            <circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none" />
-            <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
-            <circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
-        <div class="dropdown" id="menuDropdown">
-          <button id="exportBtn">
-            <svg class="icon icon-sm" viewBox="0 0 24 24">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Экспорт
-          </button>
-          <button id="importBtn">
-            <svg class="icon icon-sm" viewBox="0 0 24 24">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
-            Импорт
-          </button>
+    <div class="top-fixed">
+      <header>
+        <div class="header-left">
+          <h1>Карты</h1>
+          <div class="stats" id="cardStats"></div>
         </div>
-        <input type="file" id="importFile" accept=".json" hidden />
-      </div>
-    </header>
+        <div class="menu-wrapper" id="menuWrapper">
+          <button id="menuBtn" class="menu-btn" title="Меню" aria-label="Меню">
+            <svg class="icon" viewBox="0 0 24 24">
+              <circle
+                cx="12"
+                cy="5"
+                r="1.5"
+                fill="currentColor"
+                stroke="none"
+              />
+              <circle
+                cx="12"
+                cy="12"
+                r="1.5"
+                fill="currentColor"
+                stroke="none"
+              />
+              <circle
+                cx="12"
+                cy="19"
+                r="1.5"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+          </button>
+          <div class="dropdown" id="menuDropdown">
+            <button id="exportBtn">
+              <svg class="icon icon-sm" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Экспорт
+            </button>
+            <button id="importBtn">
+              <svg class="icon icon-sm" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              Импорт
+            </button>
+          </div>
+          <input type="file" id="importFile" accept=".json" hidden />
+        </div>
+      </header>
 
-    <div class="controls">
-      <input type="text" id="searchInput" placeholder="Поиск" />
-      <label class="toggle-row">
-        <span>Показывать закрытые карты</span>
-        <span class="switch">
-          <input type="checkbox" id="showClosedToggle" />
-          <span class="slider"></span>
-        </span>
-      </label>
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="Поиск" />
+        <label class="toggle-row">
+          <span>Показывать закрытые карты</span>
+          <span class="switch">
+            <input type="checkbox" id="showClosedToggle" />
+            <span class="slider"></span>
+          </span>
+        </label>
+      </div>
     </div>
 
-    <div id="cardList" class="card-list"></div>
+    <main class="scroll-area">
+      <div id="cardList" class="card-list"></div>
+    </main>
 
     <button
       id="addBtn"
@@ -590,7 +635,6 @@
         trash: `<svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
       };
 
-      // Меню три точки
       menuBtn.addEventListener('click', e => {
         e.stopPropagation();
         menuDropdown.classList.toggle('open');
