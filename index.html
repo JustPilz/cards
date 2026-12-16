@@ -999,31 +999,50 @@
           }
           showToast('Проверка обновлений...');
           try {
-            const currentHtml = document.documentElement.outerHTML;
-            const res = await fetch('./index.html', { cache: 'no-store' });
+            // Добавляем timestamp, чтобы гарантированно обойти HTTP-кэш браузера и CDN GitHub
+            const res = await fetch(`./index.html?t=${Date.now()}`, {
+              cache: 'no-store',
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
             const freshHtml = await res.text();
 
+            let cachedHtml = null;
+            if ('caches' in window) {
+              const cachedRes =
+                (await caches.match('./index.html')) ||
+                (await caches.match('./'));
+              if (cachedRes) cachedHtml = await cachedRes.text();
+            }
+
+            // Если в кэше SW уже лежит точная копия того, что на сервере — обновлений нет
+            if (cachedHtml && cachedHtml === freshHtml) {
+              showToast('У вас последняя версия');
+              return;
+            }
+
+            // Обновляем SW и перезаписываем кэш новой версией
             if ('serviceWorker' in navigator) {
               const reg = await navigator.serviceWorker.getRegistration();
               if (reg) await reg.update();
               const cacheKeys = await caches.keys();
               if (cacheKeys.length > 0) {
                 const cache = await caches.open(cacheKeys[0]);
-                await cache.put(
-                  './index.html',
-                  new Response(freshHtml, {
-                    headers: { 'Content-Type': 'text/html; charset=utf-8' },
-                  }),
-                );
+                const response = new Response(freshHtml, {
+                  headers: { 'Content-Type': 'text/html; charset=utf-8' },
+                });
+                await cache.put('./index.html', response.clone());
+                await cache.put('./', response);
               }
             }
 
-            if (freshHtml.length !== currentHtml.length) {
-              showToast('Обновление найдено, перезагрузка...');
-              setTimeout(() => location.reload(), 600);
-            } else {
+            // Если кэша раньше не было (первый запуск), просто сохранили его и не перезагружаем зря
+            if (!cachedHtml) {
               showToast('У вас последняя версия');
+              return;
             }
+
+            showToast('Обновление найдено, перезагрузка...');
+            setTimeout(() => location.reload(), 600);
           } catch (err) {
             showToast('Не удалось проверить обновления');
           }
