@@ -167,7 +167,7 @@
         position: absolute;
         right: 0;
         top: calc(100% + 6px);
-        min-width: 164px;
+        min-width: 215px;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: var(--radius);
@@ -189,9 +189,15 @@
         padding: 10px 12px;
         border-radius: 10px;
         font-size: 0.9rem;
+        white-space: nowrap;
       }
       .dropdown button:hover {
         background: var(--bg);
+      }
+      .dropdown-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 6px;
       }
 
       .icon {
@@ -504,6 +510,32 @@
         background: var(--accent);
         border-color: var(--accent);
       }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 96px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: var(--dark);
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 12px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+        z-index: 100;
+        white-space: nowrap;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
     </style>
   </head>
   <body>
@@ -556,6 +588,16 @@
               </svg>
               Импорт
             </button>
+            <div class="dropdown-divider"></div>
+            <button id="updateBtn">
+              <svg class="icon icon-sm" viewBox="0 0 24 24">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+              Проверить обновления
+            </button>
           </div>
           <input type="file" id="importFile" accept=".json" hidden />
         </div>
@@ -606,6 +648,8 @@
         <line x1="5" y1="12" x2="19" y2="12" />
       </svg>
     </button>
+
+    <div id="toast" class="toast"></div>
 
     <dialog id="cardModal">
       <form id="cardForm">
@@ -682,6 +726,15 @@
       const menuBtn = document.getElementById('menuBtn');
       const menuDropdown = document.getElementById('menuDropdown');
       const menuWrapper = document.getElementById('menuWrapper');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+      const showToast = msg => {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      };
 
       const ICONS = {
         edit: `<svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
@@ -934,6 +987,47 @@
         };
         reader.readAsText(file);
       });
+
+      // Проверка обновлений PWA
+      document
+        .getElementById('updateBtn')
+        .addEventListener('click', async () => {
+          menuDropdown.classList.remove('open');
+          if (!navigator.onLine) {
+            showToast('Нет подключения к сети');
+            return;
+          }
+          showToast('Проверка обновлений...');
+          try {
+            const currentHtml = document.documentElement.outerHTML;
+            const res = await fetch('./index.html', { cache: 'no-store' });
+            const freshHtml = await res.text();
+
+            if ('serviceWorker' in navigator) {
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (reg) await reg.update();
+              const cacheKeys = await caches.keys();
+              if (cacheKeys.length > 0) {
+                const cache = await caches.open(cacheKeys[0]);
+                await cache.put(
+                  './index.html',
+                  new Response(freshHtml, {
+                    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+                  }),
+                );
+              }
+            }
+
+            if (freshHtml.length !== currentHtml.length) {
+              showToast('Обновление найдено, перезагрузка...');
+              setTimeout(() => location.reload(), 600);
+            } else {
+              showToast('У вас последняя версия');
+            }
+          } catch (err) {
+            showToast('Не удалось проверить обновления');
+          }
+        });
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(console.error);
